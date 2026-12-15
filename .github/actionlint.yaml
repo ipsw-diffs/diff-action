@@ -1,0 +1,6 @@
+# GitHub.com resolves $/ at the reusable workflow commit. actionlint 1.7.12 predates it.
+# https://github.blog/changelog/2026-07-30-reference-same-repository-actions-with-self-repository-syntax/
+paths:
+  .github/workflows/diff.yml:
+    ignore:
+      - '^specifying action "\$/" in invalid format because ref is missing\.'

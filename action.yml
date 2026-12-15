@@ -1,0 +1,61 @@
+name: Poll an ipsw-diffs firmware track
+description: Check the shard every five minutes and dispatch exact discovery for a new build.
+runs:
+  using: composite
+  steps:
+    - name: Require a trusted main dispatch
+      shell: bash
+      run: |
+        set -euo pipefail
+        [[ "$GITHUB_REF" == refs/heads/main ]]
+        [[ "$GITHUB_EVENT_NAME" == schedule || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+
+    - name: Read the calling shard
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        path: shard
+        persist-credentials: false
+
+    - name: Load the catalog detector
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: ipsw-diffs/catalog
+        ref: eff1baf9d605b50b9135388f52448fb5d9feed19
+        path: catalog
+        persist-credentials: false
+
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: "0.13.15"
+        enable-cache: false
+
+    - name: Install the locked detector
+      shell: bash
+      working-directory: catalog
+      run: uv sync --locked --no-dev
+
+    - name: Cache AppleDB
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/ipsw-config/appledb
+        key: appledb-v2-${{ runner.os }}
+
+    - name: Install the checksum-verified ipsw release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: bash catalog/scripts/install-latest-ipsw.sh
+
+    - name: Watch this shard
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        POLL_INTERVAL: "300"
+        POLL_DURATION: "19800"
+      run: bash "$GITHUB_ACTION_PATH/poll.sh"
+
+    - name: Hand off to the next worker
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh workflow run discover.yml --repo "$GITHUB_REPOSITORY" --ref main -f poll=true
