@@ -69,13 +69,15 @@ while ((SECONDS < end)); do
   if sample; then
     healthy=true
   else
+    healthy=false
     echo "::warning::Firmware check failed for $GITHUB_REPOSITORY. Retrying next interval."
   fi
   if ((next > end)); then next=$end; fi
   delay=$((next - SECONDS))
   if ((delay > 0)); then sleep "$delay"; fi
 done
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then echo 'finished=true' >> "$GITHUB_OUTPUT"; fi
 if [[ "$healthy" != true ]]; then
-  echo "::error::No successful firmware check in this run"
+  echo "::error::The last firmware check failed for $GITHUB_REPOSITORY"
   exit 1
 fi

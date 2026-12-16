@@ -20,7 +20,7 @@ runs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: ipsw-diffs/catalog
-        ref: eff1baf9d605b50b9135388f52448fb5d9feed19
+        ref: 1dbe599c85b06d1de9ea60f30a2c388d97957758
         path: catalog
         persist-credentials: false
 
@@ -47,6 +47,7 @@ runs:
       run: bash catalog/scripts/install-latest-ipsw.sh
 
     - name: Watch this shard
+      id: monitor
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
@@ -55,6 +56,8 @@ runs:
       run: bash "$GITHUB_ACTION_PATH/poll.sh"
 
     - name: Hand off to the next worker
+      if: >-
+        ${{ !cancelled() && steps.monitor.outputs.finished == 'true' }}
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}

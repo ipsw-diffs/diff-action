@@ -32,7 +32,7 @@ jobs:
     if: ${{ !inputs.poll }}
     permissions:
       contents: read
-    uses: ipsw-diffs/catalog/.github/workflows/discover.yml@eff1baf9d605b50b9135388f52448fb5d9feed19
+    uses: ipsw-diffs/catalog/.github/workflows/discover.yml@1dbe599c85b06d1de9ea60f30a2c388d97957758
     with:
       policy-path: track.json
       manifests-dir: manifests
@@ -69,7 +69,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: ipsw-diffs/catalog/.github/workflows/generate.yml@eff1baf9d605b50b9135388f52448fb5d9feed19
+    uses: ipsw-diffs/catalog/.github/workflows/generate.yml@1dbe599c85b06d1de9ea60f30a2c388d97957758
     with:
       policy-path: track.json
       manifests-dir: manifests

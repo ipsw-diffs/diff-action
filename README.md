@@ -30,7 +30,8 @@ The existing hourly schedule can restart a stopped monitor. No local service is 
 - A generation hold suppresses dispatch. The check job also reads the hold before generation.
   A still-active check suppresses repeated dispatches. A completed check that leaves the
   same build outstanding can be retried. Catalog validates any existing branch and tag.
-- A successful monitor starts its successor after 5 hours 30 minutes. Monitor and discovery
+- After 5 hours 30 minutes the monitor starts its successor even if the final sample
+  failed. A failed final sample marks the run failed. Monitor and discovery
   use different concurrency groups. Failed setup and cancellation do not start a new worker.
   Each enabled shard occupies approximately one GitHub-hosted Linux runner continuously.
 - The catalog workflow selects Linux for IPSW inputs or macOS for supported full OTAs.

@@ -5,7 +5,7 @@ root=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 cleanup() {
   cd "$root"
-  rm -f "$work"/{decision,hold,runs,fail,dispatches} "$work/shard/track.json" \
+  rm -f "$work"/{decision,hold,runs,fail,dispatches,output,fail-after-first} "$work/shard/track.json" \
     "$work/catalog/scripts/query-source-inventories.sh" "$work/bin"/{git,gh,uv} \
     "$work/runner"/{appledb-commit,discovery-args}
   rmdir "$work"/{bin,runner,shard,catalog/scripts,catalog} "$work"
@@ -34,6 +34,9 @@ cat > bin/uv << 'MOCK'
 set -euo pipefail
 [[ "$*" == *"ipsw-diff-catalog discover"* && "$*" == *"--ipsw-sources ipsw.json" ]]
 cat decision
+if [[ -e fail-after-first ]]; then
+  echo '{"status":"unknown"}' > decision
+fi
 MOCK
 cat > bin/gh << 'MOCK'
 #!/usr/bin/env bash
@@ -51,7 +54,7 @@ esac
 MOCK
 chmod +x bin/*
 poll() {
-  env PATH="$work/bin:$PATH" RUNNER_TEMP="$work/runner" POLL_INTERVAL=1 POLL_DURATION="$1" \
+  env PATH="$work/bin:$PATH" GITHUB_OUTPUT="$work/output" RUNNER_TEMP="$work/runner" POLL_INTERVAL=1 POLL_DURATION="$1" \
     GITHUB_REPOSITORY=ipsw-diffs/ios-17 GITHUB_RUN_ID=42 bash "$root/poll.sh"
 }
 echo '{"status":"current"}' > decision
@@ -76,6 +79,14 @@ echo '{"status":"unknown"}' > decision
 if poll 1; then
   echo "Invalid discovery result accepted" >&2; exit 1
 fi
+echo '{"status":"current"}' > decision
+touch fail-after-first
+: > output
+if poll 3; then
+  echo "An early success masked subsequent failures" >&2
+  exit 1
+fi
+grep -Fx 'finished=true' output
 pins=$(sed -nE 's|.*ipsw-diffs/catalog/.*@([a-f0-9]{40})$|\1|p' "$root/.github/workflows/diff.yml")
 pin=$(awk '/^        ref: / {print $2}' "$root/action.yml")
 [[ "$pin" =~ ^[0-9a-f]{40}$ && "$pins" == "$pin"$'\n'"$pin" ]]
